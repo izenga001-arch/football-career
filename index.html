@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Football Pro Life: Dynamic Random Edition</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #0b0f19; color: #f1f5f9; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 15px; }
+        
+        .game-container { 
+            background-color: #121826; 
+            max-width: 850px; 
+            width: 100%; 
+            border-radius: 16px; 
+            padding: 25px; 
+            box-shadow: 0 20px 40px rgba(0,0,0,0.6); 
+            border: 1px solid #1e293b;
+        }
+
+        .header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #1e293b; padding-bottom: 12px; }
+        .header h1 { color: #38bdf8; font-size: 1.8rem; text-shadow: 0 0 10px rgba(56, 189, 248, 0.3); }
+        
+        .status-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; background-color: #020617; padding: 12px; border-radius: 10px; margin-bottom: 20px; text-align: center; font-size: 0.85rem; }
+        .status-item span { display: block; font-weight: bold; font-size: 1.1rem; margin-top: 4px; }
+        .highlight { color: #38bdf8; } 
+        .green { color: #34d399; }
+
+        .story-card { 
+            background-color: #1e293b; 
+            border-radius: 12px; 
+            padding: 20px; 
+            margin-bottom: 20px; 
+            border-left: 6px solid #38bdf8;
+        }
+        .meta-tags { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+        .tag { padding: 4px 10px; border-radius: 6px; font-weight: bold; font-size: 0.75rem; color: #0f172a; }
+        .tag-age { background-color: #fbbf24; } .tag-club { background-color: #34d399; } .tag-phase { background-color: #c084fc; }
+        .story-text { font-size: 1rem; line-height: 1.6; color: #f8fafc; }
+
+        .choices-box { display: flex; flex-direction: column; gap: 10px; }
+        
+        .btn { 
+            background-color: #1e293b; 
+            color: #f1f5f9; 
+            border: 1px solid #334155; 
+            padding: 12px 18px; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            text-align: left; 
+            font-size: 0.95rem; 
+            transition: all 0.2s ease;
+        }
+        .btn:hover { 
+            background-color: #38bdf8; 
+            color: #0f172a; 
+            border-color: #38bdf8; 
+            transform: translateX(5px); 
+        }
+        
+        .review-box { 
+            background-color: #0d1e3a; 
+            border: 1px solid #1e3a8a; 
+            border-radius: 12px; 
+            padding: 20px; 
+            margin-bottom: 20px; 
+            display: none; 
+        }
+        .review-title { font-weight: bold; color: #38bdf8; font-size: 1.1rem; margin-bottom: 12px; }
+        .review-text { font-size: 0.95rem; color: #e2e8f0; line-height: 1.7; }
+        
+        .national-badge { background: rgba(56, 189, 248, 0.15); border: 1px solid #38bdf8; padding: 15px; border-radius: 8px; margin-top: 12px; }
+        .transfer-badge { background: rgba(52, 211, 153, 0.15); border-left: 5px solid #34d399; padding: 15px; border-radius: 8px; margin-top: 12px; }
+
+        .btn-action { 
+            background-color: #2563eb; 
+            color: white; 
+            text-align: center; 
+            font-weight: bold; 
+            display: none; 
+            width: 100%; 
+            border: none; 
+            padding: 14px; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            font-size: 1rem; 
+            margin-top: 10px;
+        }
+        .btn-action:hover { background-color: #1d4ed8; }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <div class="header">
+            <h1>Football Pro Life Simulator</h1>
+        </div>
+
+        <div class="status-grid">
+            <div class="status-item">ตำแหน่ง<span id="p-pos" class="highlight">-</span></div>
+            <div class="status-item">อายุ<span id="p-age">-</span></div>
+            <div class="status-item">ชื่อเสียง<span id="p-rep" class="green">-</span></div>
+            <div class="status-item"><span id="p-skill-lbl">ฝีเท้า</span><span id="p-skill" class="highlight">-</span></div>
+        </div>
+
+        <div class="review-box" id="review-panel">
+            <div class="review-title" id="review-title">รายงานผล</div>
+            <p class="review-text" id="review-content"></p>
+        </div>
+
+        <div class="story-card" id="story-card-element">
+            <div class="meta-tags">
+                <span class="tag tag-age" id="t-age">โหมดเริ่มต้น</span>
+                <span class="tag tag-club" id="t-club">ชลบุรี เอฟซี (เยาวชน)</span>
+                <span class="tag tag-phase" id="t-phase">เลือกตำแหน่ง</span>
+            </div>
+            <p class="story-text" id="story-display">กรุณาเลือกตำแหน่งค้าแข้งของคุณ เพื่อเริ่มต้นสัญชาตญาณในสนาม:</p>
+        </div>
+
+        <div class="choices-box" id="choices-container"></div>
+        
+        <button class="btn-action" id="btn-continue-event" onclick="nextEvent()">จังหวะถัดไป ➔</button>
+        <button class="btn-action" id="btn-start-national" onclick="playNationalMatch()">เข้าแคมป์เล่นแมตช์ทีมชาติ ➔</button>
+        <button class="btn-action" id="btn-go-transfer-screen" onclick="showTransferMarketScreen()">เข้าสู่ช่วงพิจารณาตลาดซื้อขาย ➔</button>
+        <button class="btn-action" id="btn-next-year" onclick="nextYearEngine()">เริ่มต้นฤดูกาลใหม่ ➔</button>
+        <button class="btn-action" id="btn-restart" style="background-color: #dc2626;" onclick="initGame()">เริ่มต้นใหม่อีกครั้ง</button>
+    </div>
+
+    <script>
+        let p = {
+            pos: "", posTH: "", skillLbl: "ฝีเท้า",
+            age: 14, rep: 10, skill: 20, club: "ชลบุรี เอฟซี (เยาวชน)",
+            matchCounter: 0, gameState: "CLUB_MATCHES",
+            actualGoals: 0, actualAssists: 0,
+            simGoals: 0, simAssists: 0,
+            nationalStatus: "NONE", offers: []
+        };
+
+        const transferPool = ["บุรีรัมย์ ยูไนเต็ด", "ทรู แบงค็อก ยูไนเต็ด", "การท่าเรือ เอฟซี", "บีจี ปทุม ยูไนเต็ด", "เมืองทอง ยูไนเต็ด"];
+
+        // 🧠 คลังเหตุการณ์หลัก (Master Pool) สามารถแอดคำถามเพิ่มรอไว้ตรงนี้ได้เรื่อยๆ เลยเฟ้ย!
+        let eventPool = [
+            {
+                text: "<b>[นาทีที่ 32]</b> บอลลอยเคลียร์ยาวมาจากแผงหลังตกมาอยู่หน้ากรอบเขตโทษในระยะ 25 หลา กองหลังฝั่งตรงข้ามสองคนกำลังวิ่งเข้าบีบช่องอย่างรวดเร็ว คุณจะทำอย่างไร?",
+                choices: [
+                    { text: "🎯 ตะบันหลังเท้าเต็มข้อทันทีโดยไม่ต้องจับ", successChance: 50, onWin: () => { p.actualGoals++; p.skill+=2; return "⚽ <b>[สำเร็จ!!]</b> ลูกยิงของคุณแหวกอากาศพุ่งเสียบสามเหลี่ยมอย่างเฉียบคม โค้ชลุกขึ้นสะใจ!"; }, onLose: () => { return "❌ <b>[ล้มเหลว!]</b> โดนใต้ลูกมากไป บอลเหินข้ามคานข้ามอัฒจันทร์ไปอย่างน่าผิดหวัง"; } },
+                    { text: "🎯 แทงช่องเรียดตัดหลังแบ็กซ้ายให้ปีกที่เติมขึ้นมา", successChance: 60, onWin: () => { p.actualAssists++; return "🎯 <b>[สำเร็จ!!]</b> จ่ายทะลุช่องน้ำหนักเป๊ะ เพื่อนหลุดไปตบเข้ากลางทำประตูได้สำเร็จ!"; }, onLose: () => { return "🧱 <b>[ล้มเหลว!]</b> น้ำหนักขาดไปนิดเดียว แบ็กขวาคู่แข่งตามมาสไลด์สกัดทิ้งได้ทัน"; } },
+                    { text: "🎯 ตักบอลโด่งข้ามแผงหลังสไตล์ลักไก่ชิปข้ามหัวโกล", successChance: 40, onWin: () => { p.actualGoals++; p.skill+=3; return "⚽ <b>[สำเร็จ!!]</b> เหนือชั้นจัด! บอลย้อยข้ามมือโกลที่พยายามบินปัดแต่ไม่ถึง ย้อยเสียบคานบน!"; }, onLose: () => { return "📐 <b>[ล้มเหลว!]</b> น้ำหนักเบาไป ผู้รักษาประตูถอยหลังก้าวสองก้าวกระโดดรับสบายมือ"; } },
+                    { text: "🎯 ม้วนบอลหลบตัวบีบหนึ่งจังหวะ แล้วส่งคืนสั้นให้มิดฟิลด์ตัวรับ", successChance: 85, onWin: () => { p.skill+=1; return "🛡️ <b>[สำเร็จ!!]</b> ครองบอลเหนียวแน่น รักษาวินัยแทคติกและดึงจังหวะให้ทีมได้เปรียบ"; }, onLose: () => { return "❌ <b>[ล้มเหลว!]</b> ม้วนช้าไป โดนกองหลังกระแทกแซะจากข้างหลังเสียบอลแดนกลางอันตราย"; } },
+                    { text: "🎯 แตะบอลกระชากแหวกกลางตัวประกบสองคนดื้อๆ วัดความเร็ว", successChance: 45, onWin: () => { p.actualGoals++; return "⚽ <b>[สำเร็จ!!]</b> สปีดต้นนรกแตกกระชากทะลุคู่เซนเตอร์ ก่อนจิ้มสวนตัวโกลเข้าไปอย่างเร้าใจ!"; }, onLose: () => { return "❌ <b>[ล้มเหลว!]</b> โดนรุมสกรีนชนล้ม ผู้ตัดสินโบกมือให้เล่นต่อ เสียจังหวะรุกของทีม"; } }
+                ]
+            },
+            {
+                text: "<b>[นาทีที่ 67]</b> ทีมได้จังหวะสวนกลับเร็ว คุณควบตรงกลางสนามมาพร้อมกับกองหน้า ขยับมาถึงหน้าหัวกะโหลก กองหลังคนสุดท้ายวิ่งเข้ามาบล็อกเหลี่ยมยิง",
+                choices: [
+                    { text: "🎯 หักข้อแปบอลเลียดเน้นทิศทาง หนีมือโกลไปที่เสาสอง", successChance: 55, onWin: () => { p.actualGoals++; return "⚽ <b>[สำเร็จ!!]</b> แปหักข้อได้เนียนตา บอลไซด์หนีมือผู้รักษาประตูชนโคนเสาในเหลี่ยมเข้าประตู!"; }, onLose: () => { return "❌ <b>[ล้มเหลว!]</b> วางเท้าบางไปหน่อย บอลสปินหลุดเหลี่ยมหลุดโคนเสาออกหลังไปเฉย"; } },
+                    { text: "🎯 ปาดบอลเรียดนิ่มๆ ออกด้านข้างให้กองหน้าชาร์จโล่งๆ", successChance: 70, onWin: () => { p.actualAssists++; p.skill+=1; return "🎯 <b>[สำเร็จ!!]</b> ดึงตัวประกบแล้วถวายพานให้เพื่อน เพื่อนแปยัดใต้คานตุงตาข่ายเน้นๆ!"; }, onLose: () => { return "❌ <b>[ล้มเหลว!]</b> จ่ายย้อนหลังเพื่อนเกินไป กองหน้าต้องแต่งบอลใหม่จนมุมยิงหายหมด"; } },
+                    { text: "🎯 โยกหลอกสับขา 2 ครั้งแล้วสปีดหนีกองหลังเพื่อดึงมุมยิงเอง", successChance: 50, onWin: () => { p.actualGoals++; p.skill+=2; return "⚽ <b>[สำเร็จ!!]</b> สับขาหลอกเซนเตอร์หลังหักล้มพับ ก่อนซัดตูมเต็มข้อไม่เหลือซาก!"; }, onLose: () => { return "💥 <b>[ล้มเหลว!]</b> โดนทางบอลเหนียวแน่นของเซนเตอร์ทิ่มสกัดทิ้งจากข้างหลังเสียของ"; } },
+                    { text: "🎯 ดึงบอลช้าแปแปะข้ามฟากเปลี่ยนแกนรุกไปฝั่งขวา", successChance: 80, onWin: () => { return "🛡️ <b>[สำเร็จ!!]</b> ถ่ายบอลออกพื้นที่ว่าง แบ็กขวาเติมขึ้นมาครอสกดดันรอบใหม่ได้ดี"; }, onLose: () => { return "🧱 <b>[ล้มเหลว!]</b> โดนกองกลางคู่แข่งสอดมาตัดทางจ่าย บอลตัดหน้าวืดไปเข้าทางฝั่งตรงข้าม"; } },
+                    { text: "🎯 ตวัดบอลดีดไซด์ก้อยข้ามหัวแผงหลัง ยอดเข้าจุดนัดพบในกรอบ", successChance: 40, onWin: () => { p.actualAssists++; p.skill+=3; return "🎯 <b>[สำเร็จ!!]</b> ทักษะชั้นครู! บอลตกใส่เท้ากองหน้าวอลเลย์ตูมเดียวหายเข้าประตู!"; }, onLose: () => { return "❌ <b>[ล้มเหลว!]</b> ไซด์ก้อยแรงเกินไป บอลลอยลึกหลุดออกเส้นหลังประตูไม่มีใครตามทัน"; } }
+                ]
+            },
+            {
+                text: "<b>[นาทีที่ 81]</b> ทีมได้ลูกฟรีคิกระยะอันตราย 23 หลาหน้าประตู บอร์ดสตาฟฟ์ทีมชาติไทยนั่งดูอยู่บนอัฒจันทร์ จังหวะนี้คุณรับหน้าที่สังหาร",
+                choices: [
+                    { text: "🎯 ปั่นไซด์โค้งด้วยข้างเท้าด้านในอ้อมกำแพงมนุษย์", successChance: 50, onWin: () => { p.actualGoals++; return "⚽ <b>[สำเร็จ!!]</b> บอลโค้งอ้อมกำแพงมุดเบียดเสาแรกเข้าประตูอย่างมหัศจรรย์ โกลบินไม่ทัน!"; }, onLose: () => { return "🧱 <b>[ล้มเหลว!]</b> ปั่นไม่ข้าม โดนหัวกำแพงกระดอนออกมาเคลียร์ทิ้งพ้นขีดอันตราย"; } },
+                    { text: "🎯 อัดเต็มข้อเน้นพละกำลังหวังให้บอลแหวกทะลุกำแพง", successChance: 35, onWin: () => { p.actualGoals++; p.skill+=2; return "⚽ <b>[สำเร็จ!!]</b> ลูกยิงหนักหน่วงอัดทะลุกำแพงแหวกเซฟผู้รักษาประตูซุกตาข่ายพังพินาศ!"; }, onLose: () => { return "💥 <b>[ล้มเหลว!]</b> บอลอัดเต็มหน้าท้องกำแพงคู่แข่งจนจุก ทิศทางเด้งออกห่างปากประตู"; } },
+                    { text: "🎯 วิ่งหลอกดึงตัวประกบแล้วแอบเขี่ยสั้นให้กองกลางวิ่งมาซัด", successChance: 65, onWin: () => { p.actualAssists++; return "🎯 <b>[สำเร็จ!!]</b> สูตรฟรีคิกทำงาน! เพื่อนซัดเรียดลอดขาแผงหลังเบียดโคนเสาเข้าไปเป๊ะ!"; }, onLose: () => { return "❌ <b>[ล้มเหลว!]</b> นัดแนะกันไม่ดี สัญญาณล่ม เพื่อนวิ่งทับไลน์ซัดไปติดบล็อกตัวเอง"; } },
+                    { text: "🎯 ตักบอลย้อยนิ่มข้ามหัวกำแพง เล็งให้เซนเตอร์สอดเข้ามาโหม่ง", successChance: 50, onWin: () => { p.actualAssists++; return "🎯 <b>[สำเร็จ!!]</b> บอลย้อยเข้าหัวเซนเตอร์โขกกดลงพื้นเด้งเสียบตาข่ายเฉียบคม!"; }, onLose: () => { return "🧱 <b>[ล้มเหลว!]</b> ผู้รักษาประตูอ่านทางทัน ปรี่ชกบอลทิ้งออกไปได้ก่อนจะถึงหัวเพื่อน"; } },
+                    { text: "🎯 วิ่งเลยบอลไปเฉยๆ เพื่อกวนสมาธิและให้เพื่อนอีกคนปั่นหลอก", successChance: 55, onWin: () => { p.actualAssists++; return "🎯 <b>[สำเร็จ!!]</b> แนวรับหลงทางเปิดช่องโหว่ เพื่อนปั่นโค้งเสียบเสาสองงามหยด!"; }, onLose: () => { return "❌ <b>[ล้มเหลว!]</b> หลอกเขาไม่เนียน แถมกำแพงคู่แข่งไม่หลง ยืนนิ่งบล็อกลูกยิงได้สบาย"; } }
+                ]
+            },
+            // 🆕 เพิ่มเหตุการณ์ใหม่ๆ รอไว้ให้สุ่มเล่นตรงนี้เฟ้ย! (สระว่ายน้ำคำถามสำรอง)
+            {
+                text: "<b>[นาทีที่ 44]</b> ฝนเริ่มเทลงมาอย่างหนัก บอลแฉะน้ำ คุณปั๊มบอลชนะกองกลางคู่แข่งแล้วลากจี้เข้าหากรอบเขตโทษ แผงหลังไม่กล้าพรวดกลัวฟาวล์",
+                choices: [
+                    { text: "🎯 ยิงสับเรียดพื้นทันที หวังให้บอลสไลด์น้ำแฉลบเปลี่ยนทาง", successChance: 55, onWin: () => { p.actualGoals++; return "⚽ <b>[สำเร็จ!!]</b> บอลแฉลบน้ำพุ่งเลียดผ่านมือโกลที่เสียหลักล้มลื่น เสียบมุมล่าง!"; }, onLose: () => { return "❌ <b>[ล้มเหลว!]</b> ลูกยิงเบาเกินไป บอลชะลอน้ำหยุดกึกก่อนถึงเส้นประตู กองหลังตามมาหวดทิ้ง"; } },
+                    { text: "🎯 ดึงบอลรอแบ็กซ้ายสปีดเติมเกมอ้อมหลังเพื่อโอเวอร์แล็ป", successChance: 75, onWin: () => { p.skill+=1; return "🛡️ <b>[สำเร็จ!!]</b> คืนบอลให้แบ็กซ้ายครอสเข้ากลางลุ้นโหม่ง สร้างความกดดันต่อเนื่อง"; }, onLose: () => { return "💥 <b>[ล้มเหลว!]</b> บอลหยุดนิ่งกลางแอ่งน้ำ โดนฝั่งตรงข้ามวิ่งมาฉกไปโต้กลับเร็ว"; } },
+                    { text: "🎯 ล็อกดึงเข้าซ้ายตัดเข้าในแล้วกดด้วยหลังเท้า", successChance: 45, onWin: () => { p.actualGoals++; return "⚽ <b>[สำเร็จ!!]</b> ล็อกตัดเนียนกริ๊บ ปั่นไซด์โค้งหนีมือโกลเสียบหน้าต่างเสาสองงดงาม!"; }, onLose: () => { return "❌ <b>[ล้มเหลว!]</b> ลื่นล้มจังหวะวางเท้า บอลบดออกข้างไปแบบหมดสภาพนักเตะดาวรุ่ง"; } },
+                    { text: "🎯 ยกบอลโด่งนิ่มๆ ข้ามแผงหลังให้ศูนย์หน้าวิ่งสอดขึ้นไปโหม่ง", successChance: 50, onWin: () => { p.actualAssists++; return "🎯 <b>[สำเร็จ!!]</b> ตักบอลน้ำหนักพอดีเป๊ะ กองหน้าโฉบมาขยิบหัวเปลี่ยนทางตุงตาข่าย!"; }, onLose: () => { return "❌ <b>[ล้มเหลว!]</b> บอลโด่งเกินไป ลอยไปเข้ามือผู้รักษาประตูตะครุบไว้ได้อยู่มือ"; } },
+                    { text: "🎯 ลากบอลลุยจี้จิ้มขัดขาตัวประกบ ดึงฟาวล์ระยะหวังผล", successChance: 60, onWin: () => { p.skill+=2; return "📐 <b>[สำเร็จ!!]</b> เหลี่ยมจัดขัดขาล้มหน้ากรอบ ได้ฟาวล์จุดอันตรายระยะหวังผลทันที!"; }, onLose: () => { return "❌ <b>[ล้มเหลว!]</b> ผู้ตัดสินมองว่าทิ้งตัวล้มง่ายเกินไป โดนเตือนข้อหาพุ่งล้มแถมเสียบอล"; } }
+                ]
+            },
+            {
+                text: "<b>[นาทีที่ 89]</b> เกมเสมอ 2-2 คุณแย่งบอลได้จากเท้าปีกฝั่งตรงข้าม สวนกลับเร็วครั้งสุดท้าย สภาพร่างกายล้าเต็มทีแต่ฝั่งตรงข้ามเหลือหลังแค่คนเดียว",
+                choices: [
+                    { text: "🎯 กระชากฉีกออกริมเส้นฝั่งขวา ใช้พลังก๊อกสุดท้ายกวดความเร็ว", successChance: 60, onWin: () => { p.actualAssists++; return "🎯 <b>[สำเร็จ!!]</b> ควบแซงกองหลังขาดกระจุย ก่อนครอสเลียดให้เพื่อนแท็ปอินเข้าประตูชัย!"; }, onLose: () => { return "❌ <b>[ล้มเหลว!]</b> ตะคริวขึ้นกะทันหันจังหวะสปีด ทิ้งตัวลงนอนกุมขา เสียโอกาสทองฝังคู่แข่ง"; } },
+                    { text: "🎯 ยิงไกลระยะ 30 หลาวัดดวง ลักไก่เห็นโกลออกมาขยับเช็กไลน์", successChance: 30, onWin: () => { p.actualGoals++; p.skill+=4; return "⚽ <b>[สำเร็จ!!]</b> ประตูยอดเยี่ยมแห่งปี! บอลฮาล์ฟวอลเลย์ลอยโด่งย้อยมุดใต้คาน แฟนบอลคลั่ง!"; }, onLose: () => { return "❌ <b>[ล้มเหลว!]</b> บอลไร้น้ำหนักและทิศทาง ลอยละลิ่วข้ามคานหลุดไปไกลแบบไม่ได้ลุ้น"; } },
+                    { text: "🎯 ล็อกบอลตัดเข้ากลางช้าๆ ดึงเวลารอเพื่อนร่วมทีมเติมมาประคอง", successChance: 80, onWin: () => { return "🛡️ <b>[สำเร็จ!!]</b> รักษาสถานการณ์เหนียวแน่น ถ่ายบอลเคาะหาช่องเน้นเซฟแต้มไม่เสี่ยงเสีย"; }, onLose: () => { return "❌ <b>[ล้มเหลว!]</b> ล็อกบอลช้าจัด โดนแบ็กขวาที่วิ่งไล่ตามหลังมาแซะฉกบอลสปินย้อนทาง"; } },
+                    { text: "🎯 แทงทะลวงช่องตรงกลางกึ่งยิงกึ่งผ่านยัดไปในกรอบ 6 หลา", successChance: 45, onWin: () => { p.actualGoals++; return "⚽ <b>[สำเร็จ!!]</b> กองหลังคู่แข่งสกัดลนลานผิดเหลี่ยมเปลี่ยนทางเข้าประตูตัวเอง พลิกชนะ!"; }, onLose: () => { return "❌ <b>[ล้มเหลว!]</b> บอลพุ่งแฉลบขาหลังกองหลังหลุดออกหลัง ได้เพียงแค่ลูกเตะมุมเท่านั้น"; } },
+                    { text: "🎯 แตะลอดขากองหลังคนสุดท้าย (Nutmeg) เพิ่มความเหนือชั้นสะใจ", successChance: 40, onWin: () => { p.actualGoals++; p.skill+=3; return "⚽ <b>[สำเร็จ!!]</b> ลอดขาหน้าตาเฉย หลุดเดี่ยวไปแปสวนตัวโกลเข้าไปอย่างเลือดเย็นสะใจ!"; }, onLose: () => { return "💥 <b>[ล้มเหลว!]</b> โดนดักทางทัน กองหลังหุบขาหนีบพอดิบพอดี โดนตัดไปสวนกลับทันที"; } }
+                ]
+            }
+        ];
+
+        let activeEvents = []; // คลังสุ่มที่จะถูกตัดทิ้งเมื่อเจอ
+
+        function updateUIStats() {
+            document.getElementById("p-pos").innerText = p.pos ? p.pos : "-";
+            document.getElementById("p-age").innerText = p.age + " ปี";
+            document.getElementById("p-rep").innerText = p.rep;
+            document.getElementById("p-skill").innerText = p.skill;
+            document.getElementById("p-skill-lbl").innerText = p.skillLbl;
+        }
+
+        function calculateRealisticStats() {
+            let totalPoints = p.actualGoals + p.actualAssists;
+            if (totalPoints >= 4) {
+                p.simGoals = Math.min(8 + p.actualGoals, 14); p.simAssists = Math.min(5 + p.actualAssists, 8);
+                p.nationalStatus = "MAIN";
+            } else if (totalPoints >= 2) {
+                p.simGoals = Math.min(4 + p.actualGoals, 7); p.simAssists = Math.min(3 + p.actualAssists, 5);
+                p.nationalStatus = "U23";
+            } else {
+                p.simGoals = Math.min(p.actualGoals, 2); p.simAssists = Math.min(p.actualAssists, 2);
+                p.nationalStatus = "NONE";
+            }
+
+            p.offers = [];
+            if (totalPoints >= 4) p.offers = [...transferPool];
+            else if (totalPoints === 3) p.offers = [transferPool[0], transferPool[1], transferPool[2]];
+            else if (totalPoints === 2) p.offers = [transferPool[2], transferPool[3]];
+            else if (totalPoints === 1) p.offers = [transferPool[4]];
+        }
+
+        function nextEvent() {
+            if (p.gameState === "CLUB_MATCHES") {
+                if (p.matchCounter < 3) { // เล่นฤดูกาลละ 3 แมตช์สุ่ม
+                    p.matchCounter++;
+                    showRandomEventCard();
+                } else {
+                    showAnnualReview();
+                }
+            }
+        }
+
+        // 🎲 สุ่มเหตุการณ์แบบเจอแล้วตัดทิ้ง (No Duplicates)
+        function showRandomEventCard() {
+            document.getElementById("review-panel").style.display = "none";
+            document.getElementById("btn-continue-event").style.display = "none";
+            
+            updateUIStats();
+            document.getElementById("t-age").innerText = "อายุ " + p.age + " ปี";
+            document.getElementById("t-club").innerText = p.club;
+            document.getElementById("t-phase").innerText = `🎮 [แมตช์ ซีซั่นนี้ ${p.matchCounter}/3]`;
+
+            if (activeEvents.length === 0) {
+                // รีเซ็ตดึงจากคลังใหญ่เมื่อหมดคลังซ่อมแซม
+                activeEvents = [...eventPool];
+            }
+
+            // สุ่มอินเด็กซ์และตัดออกจากลิสต์เพื่อไม่ให้เจอซ้ำ!
+            let randIdx = Math.floor(Math.random() * activeEvents.length);
+            let currentEvent = activeEvents.splice(randIdx, 1)[0]; 
+
+            document.getElementById("story-display").innerHTML = currentEvent.text;
+            const box = document.getElementById("choices-container");
+            box.innerHTML = "";
+
+            currentEvent.choices.forEach((c) => {
+                const btn = document.createElement("button");
+                btn.className = "btn";
+                btn.innerText = c.text + " (ซ่อนโอกาสสำเร็จ)";
+                
+                btn.onclick = () => {
+                    // 🎲 กลไกสุ่มดวงหลุดสูตร 50/50 อิงเปอร์เซ็นต์โอกาสดวงเด่น
+                    let roll = Math.floor(Math.random() * 100);
+                    let outcomeMessage = "";
+                    
+                    if (roll <= c.successChance) {
+                        outcomeMessage = c.onWin(); // สำเร็จรุ่งเรือง
+                    } else {
+                        outcomeMessage = c.onLose(); // พลาดร่วงเป้ง
+                    }
+
+                    updateUIStats();
+                    document.getElementById("review-title").innerText = "📢 ผลการตัดสินใจจากสัญชาตญาณในสนาม";
+                    document.getElementById("review-content").innerHTML = outcomeMessage + `<br><small class="highlight">*ระบบสุ่มผลลัพธ์ดวงโอกาสผ่านจังหวะนี้อยู่ที่ประมาณ ${c.successChance}%</small>`;
+                    document.getElementById("review-panel").style.display = "block";
+                    box.innerHTML = "";
+                    document.getElementById("btn-continue-event").style.display = "block";
+                };
+                box.appendChild(btn);
+            });
+        }
+
+        function showAnnualReview() {
+            calculateRealisticStats();
+            document.getElementById("btn-continue-event").style.display = "none";
+            document.getElementById("review-panel").style.display = "block";
+            document.getElementById("review-title").innerHTML = "📊 สรุปผลงานจริงหลังสิ้นสุดฤดูกาล";
+            
+            let statHTML = `ผลงานสะสมลีกจริงจากการกดสุ่มทักษะตึงเครียด:<br>👉 <b>⚽ ทำประตูรวม: ${p.simGoals} ลูก</b><br>👉 <b>🎯 แอสซิสต์รวม: ${p.simAssists} ครั้ง</b><br><br>`;
+            let nationalHTML = "";
+            let nextActionBtn = document.getElementById("btn-go-transfer-screen");
+
+            if (p.nationalStatus === "MAIN") {
+                nationalHTML = `<div class="national-badge">🇹🇭 <b>ติดทัพช้างศึกชุดใหญ่!</b> ผลงานสะใจ โค้ชดึงลุยคัดบอลโลก!</div>`;
+                nextActionBtn = document.getElementById("btn-start-national");
+            } else if (p.nationalStatus === "U23") {
+                nationalHTML = `<div class="national-badge" style="border-color:#fbbf24;">🇹🇭 <b>ติดทีมชาติไทย U23!</b> เข้าแคมป์ลุยศึกชิงแชมป์เอเชียดาวรุ่ง!</div>`;
+                nextActionBtn = document.getElementById("btn-start-national");
+            } else {
+                nationalHTML = `<div class="national-badge" style="border-color:#ef4444;">❌ <b>ไม่มีชื่อติดทีมชาติ:</b> ปีนี้ฟอร์มแกว่งไปนิด สู้ต่อไปฤดูกาลหน้า!</div>`;
+            }
+
+            document.getElementById("story-display").innerHTML = statHTML + nationalHTML;
+            document.getElementById("choices-container").innerHTML = "";
+            nextActionBtn.style.display = "block";
+        }
+
+        function playNationalMatch() {
+            document.getElementById("btn-start-national").style.display = "none";
+            p.gameState = "NATIONAL_MATCH";
+            document.getElementById("t-phase").innerText = "🇹🇭 แมตช์เกียรติยศทีมชาติ";
+            document.getElementById("story-display").innerHTML = "<b>[นาทีที่ 85]</b> บอลเสมอเกาหลีใต้ 1-1 กองหลังส่งบอลพลาดมาเข้าทางคุณตรงกลางสนามโล่งๆ มีเวลา 3 วินาทีก่อนแนวรับจะวิ่งมารุมสกรีน!";
+
+            const box = document.getElementById("choices-container");
+            box.innerHTML = "";
+
+            let natChoices = [
+                { text: "🎯 ตะบันยิงไกลทันทีจากกลางสนามช็อคโลก", chance: 25 },
+                { text: "🎯 แต่งบอลเข้าขวาแล้วชิปนิ่มๆ หนีตัวผู้รักษาประตู", chance: 50 },
+                { text: "🎯 แทงบอลดิ่งทะลุเส้นหลังให้กองหน้าความเร็วสูงวิ่งไปยิง", chance: 65 },
+                { text: "🎯 ลากจี้เข้าหาเขตโทษดื้อๆ แล้วกระชากหลบ", chance: 45 },
+                { text: "🎯 ดึงบอลช้าคลึงหมุนตัว ดึงจังหวะกินแดนเรียกฟาวล์เซฟสกอร์", chance: 80 }
+            ];
+
+            natChoices.forEach(c => {
+                const btn = document.createElement("button");
+                btn.className = "btn";
+                btn.innerText = c.text;
+                btn.onclick = () => {
+                    let roll = Math.floor(Math.random() * 100);
+                    let log = roll <= c.chance ? "⚽ <b>[โครตสำเร็จ!!]</b> บอลตุงตาข่ายกระหึ่มอาเซียน พาทีมชาติไทยชนะประวัติศาสตร์ ฮีโร่ของประเทศ!" : "❌ <b>[พังพินาศ!]</b> โดนบีบจนเล่นพลาด บอลหลุดลอยออกหลัง แฟนบอลกุมขมับเสียดายโอกาสทอง";
+                    if (roll <= c.chance) p.rep += 20;
+                    document.getElementById("review-title").innerText = "📢 ผลลัพธ์จังหวะตัดสินใจเพื่อชาติ";
+                    document.getElementById("review-content").innerHTML = log;
+                    box.innerHTML = "";
+                    document.getElementById("btn-go-transfer-screen").style.display = "block";
+                };
+                box.appendChild(btn);
+            });
+        }
+
+        function showTransferMarketScreen() {
+            document.getElementById("btn-go-transfer-screen").style.display = "none";
+            document.getElementById("review-panel").style.display = "none";
+            p.gameState = "TRANSFER_SCREEN";
+            document.getElementById("t-phase").innerText = "💼 ตลาดซื้อขายนักเตะ";
+            const box = document.getElementById("choices-container");
+            box.innerHTML = "";
+
+            if (p.offers.length > 0) {
+                document.getElementById("story-display").innerHTML = `<h3>📬 มีข้อเสนอทางการยื่นเข้ามาหาคุณ [ ${p.offers.length} สโมสร ]</h3><br>เลือกย้ายเพื่อเพิ่มแต้มชื่อเสียงพัฒนาฝีเท้า หรือปฏิเสธเพื่ออยู่ต่อ:`;
+                p.offers.forEach(clubName => {
+                    const btn = document.createElement("button");
+                    btn.className = "btn";
+                    btn.style.backgroundColor = "#065f46";
+                    btn.innerText = `✍️ เซ็นสัญญาย้ายร่วมทัพ ➔ ${clubName}`;
+                    btn.onclick = () => { p.club = clubName; p.rep += 15; finishTransfer(); };
+                    box.appendChild(btn);
+                });
+            } else {
+                document.getElementById("story-display").innerHTML = `<h3>📬 ผลงานปีนี้ยังไม่เตะตาแมวมอง ยื่นเข้ามา [ 0 สโมสร ]</h3><br>ไม่มีข้อเสนอใหม่เข้ามาเลยเฟ้ย! คุณต้องอยู่พิสูจน์ตัวเองเพื่อกู้ศรัทธากับสโมสรเดิมต่อไปอีกปี!`;
+            }
+
+            const stayBtn = document.createElement("button");
+            stayBtn.className = "btn";
+            stayBtn.innerText = `🏠 ปักหลักอยู่พัฒนาฝีเท้าต่อกับทีมเดิม [${p.club}]`;
+            stayBtn.onclick = () => { finishTransfer(); };
+            box.appendChild(stayBtn);
+        }
+
+        function finishTransfer() {
+            document.getElementById("choices-container").innerHTML = "";
+            document.getElementById("story-display").innerHTML = `<h3>🏁 ปิดตลาดเรียบร้อย - สังกัดปัจจุบันของคุณคือ: ${p.club}</h3><br>กดปุ่มด้านล่างเพื่อเริ่มฤดูกาลถัดไปพร้อมรีเซ็ตสุ่มชุดคำถามใหม่ทันที!`;
+            document.getElementById("btn-next-year").style.display = "block";
+        }
+
+        function nextYearEngine() {
+            p.age += 1;
+            if (p.age >= 18) {
+                document.getElementById("t-phase").innerText = "ปิดม่านโหมดทดสอบ";
+                document.getElementById("story-display").innerHTML = `<h3>🏁 สิ้นสุดการจำลองอาชีพค้าแข้ง!</h3><br>ระบบตัดคำถามซ้ำ + ระบบสุ่มเปอร์เซ็นต์รุ่ง/ร่วง 50/50 ทำงานสมบูรณ์แบบครบถ้วนแล้วกดรีเซ็ตได้เลยเฟ้ย!`;
+                document.getElementById("btn-next-year").style.display = "none";
+                document.getElementById("btn-restart").style.display = "block";
+            } else {
+                p.matchCounter = 0; p.actualGoals = 0; p.actualAssists = 0;
+                p.gameState = "CLUB_MATCHES";
+                nextEvent();
+            }
+        }
+
+        function selectPos(pos, posTH, skillLbl) {
+            p.pos = pos; p.posTH = posTH; p.skillLbl = skillLbl; p.age = 15;
+            p.gameState = "CLUB_MATCHES";
+            nextEvent();
+        }
+
+        function initGame() {
+            p = { pos: "", posTH: "", skillLbl: "ฝีเท้า", age: 14, rep: 10, skill: 20, club: "ชลบุรี เอฟซี (เยาวชน)", matchCounter: 0, gameState: "CLUB_MATCHES", actualGoals: 0, actualAssists: 0, simGoals: 0, simAssists: 0, nationalStatus: "NONE", offers: [] };
+            activeEvents = [...eventPool]; // ดึงคลังคำถามใหม่เต็มพูล
+
+            document.getElementById("btn-restart").style.display = "none";
+            document.getElementById("btn-next-year").style.display = "none";
+            document.getElementById("btn-continue-event").style.display = "none";
+            document.getElementById("btn-start-national").style.display = "none";
+            document.getElementById("btn-go-transfer-screen").style.display = "none";
+            document.getElementById("review-panel").style.display = "none";
+            updateUIStats();
+
+            document.getElementById("story-display").innerText = "เลือกตำแหน่งหลักของคุณเพื่อลุยช็อตแทคติกสนามเดือดอิงระบบสุ่มรุ่งหรือร่วง:";
+            const box = document.getElementById("choices-container");
+            box.innerHTML = `
+                <button class="btn" onclick="selectPos('GK', 'ผู้รักษาประตู', 'Super Save')">ผู้รักษาประตู (GK)</button>
+                <button class="btn" onclick="selectPos('DF', 'กองหลัง', 'Defending')">กองหลัง (DF)</button>
+                <button class="btn" onclick="selectPos('MF', 'กองกลาง', 'Passing')">จอมทัพกองกลาง (MF)</button>
+                <button class="btn" onclick="selectPos('Winger', 'ปีก', 'Speed')">ปีกริมเส้นความเร็วสูง (Winger)</button>
+                <button class="btn" onclick="selectPos('FW', 'กองหน้า', 'Finishing')">ศูนย์หน้าตัวเป้า (FW)</button>
+            `;
+        }
+
+        window.onload = initGame;
+    </script>
+</body>
+</html>
